@@ -120,7 +120,7 @@
       <h2>Welcome</h2>
       <div class="list-grid" style="margin-top: 25px;">
         <button class="nav-btn" style="border-color:#3b82f6; color:#3b82f6;" onclick="showPage('pageLogin')">👨‍🏫 Teacher Login</button>
-        <button class="admin-btn" onclick="showPage('pageAdminLogin')">⚙️ Admin Console</button>
+        <button class="admin-btn" onclick="showPage('pageAdminLogin')">⚙️ Convener</button>
         <button class="nav-btn" style="border-color:#8b5cf6; color:#8b5cf6; margin-top:10px;" onclick="goToTimetableMenu('pageHome')">📅 View Timetables</button>
       </div>
 
@@ -376,9 +376,9 @@
           "8A": "CP LIJO", "8B": "INDULEKHA NR", "8C": "CP LIJO", "8D": "CP LIJO", "8E": "INDULEKHA NR", "8F": "CP LIJO", "8G": "INDULEKHA NR", "8H": "CP LIJO"
       },
       "Social Science": {
-          "10A": "AP RAJEEVAN", "10B": "MP SREEKANTH", "10C": "AP RAJEEVAN", "10D": "NISAR EDATHIL", "10E": "NISAR EDATHIL", "10F": "MK BINDU", "10G": "MK BINDU", "10H": "NK NIJISHA",
-          "9A": "MP SREEKANTH", "9B": "NK NIJISHA", "9C": "MP SREEKANTH", "9D": "NK NIJISHA", "9E": "NISAR EDATHIL", "9F": "MK BINDU", "9G": "NISAR EDATHIL", "9H": "MK BINDU",
-          "8A": "AP RAJEEVAN", "8B": "MP SREEKANTH", "8C": "AP RAJEEVAN", "8D": "NK NIJISHA", "8E": "AP RAJEEVAN", "8F": "NISAR EDATHIL", "8G": "MP SREEKANTH", "8H": "MK BINDU"
+          "10A": "AP RAJEEVAN", "10B": "MP SREEKANTH", "10C": "AP RAJEEVAN", "10D": "PRASOONAN TK", "10E": "PRASOONAN TK", "10F": "MK BINDU", "10G": "MK BINDU", "10H": "NK NIJISHA",
+          "9A": "MP SREEKANTH", "9B": "NK NIJISHA", "9C": "MP SREEKANTH", "9D": "NK NIJISHA", "9E": "PRASOONAN TK", "9F": "MK BINDU", "9G": "PRASOONAN TK", "9H": "MK BINDU",
+          "8A": "AP RAJEEVAN", "8B": "MP SREEKANTH", "8C": "AP RAJEEVAN", "8D": "NK NIJISHA", "8E": "AP RAJEEVAN", "8F": "PRASOONAN TK", "8G": "MP SREEKANTH", "8H": "MK BINDU"
       },
       "IT": {
           "8D": "ASHITHA S P", "9D": "NK NIJISHA", "9H": "KK RINCY", "10C": "KK SREENA", "10E": "KK SREENA", "9E": "CB ABHILASH",
@@ -478,12 +478,13 @@
             let dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
             let dayOfWeek = curDate.getDay();
 
+            let isDisabled = (prefix === 'booking' && curDate < today);
             let classes = ['calendar-day'];
             if (dayOfWeek === 0 || dayOfWeek === 6) classes.push('weekend');
             if (dateStr === selectedDateStr) classes.push('selected');
-            if (curDate < today) classes.push('disabled');
+            if (isDisabled) classes.push('disabled');
 
-            if (curDate < today) {
+            if (isDisabled) {
                 html += `<div class="${classes.join(' ')}">${d}</div>`;
             } else {
                 html += `<div class="${classes.join(' ')}" onclick="${onSelectFuncStr}('${dateStr}')">${d}</div>`;
