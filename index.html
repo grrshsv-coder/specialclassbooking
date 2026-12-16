@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+
+  <title>Special Class Booking System</title>
+
+  <!-- Direct PDF Generation Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <style>
+    /* Aesthetic Color Palette & Typography */
+    body { font-family: 'Segoe UI', system-ui, sans-serif; padding: 15px; background-color: #eef2f5; margin: 0; color: #334155; transition: background-color 0.4s ease; }
+
+    .container { max-width: 500px; margin: auto; background: #ffffff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); min-height: 80vh; border-top: 6px solid #8b5cf6; position: relative; }
+    .table-container-wrapper { max-width: 100%; overflow-x: auto; margin: auto; background: #ffffff; padding: 10px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); min-height: 80vh; border-top: 6px solid #8b5cf6; }
+
+    /* School Branding Headers */
+    .school-name { text-align: center; color: #1e3a8a; margin: 0 0 5px 0; font-size: 22px; font-weight: 800; letter-spacing: 0.5px; }
+    .event-name { text-align: center; color: #4338ca; margin: 0 0 5px 0; font-size: 18px; font-weight: 600; }
+
+    .divider { border: 0; border-top: 1px solid #e2e8f0; margin: 25px 0 15px 0; }
+
+    /* Page Titles */
+    h2 { text-align: center; color: #334155; margin-top: 0; margin-bottom: 5px; font-size: 20px; }
+    h3 { color: #64748b; text-align: center; margin-bottom: 20px; margin-top: 5px; font-weight: normal; font-size: 16px; }
+
+    /* Page Navigation */
+    .page { display: none; }
+    .page.active { display: block; animation: fadeIn 0.3s; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Grids for Buttons */
+    .list-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 15px; }
+
+    /* Inputs */
+    input[type="password"], input[type="text"], input[type="number"] {
+        width: 100%; padding: 14px; margin-bottom: 15px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; box-sizing: border-box; background-color: #f8fafc;
+    }
+    input:focus { outline: none; border-color: #8b5cf6; background-color: #ffffff; }
+
+    /* CUSTOM IN-APP DROPDOWN SYSTEM */
+    .custom-select-container { position: relative; width: 100%; margin-bottom: 15px; }
+    .custom-select-display {
+        width: 100%; padding: 14px; border: 1px solid #cbd5e1; border-radius: 8px;
+        font-size: 16px; background-color: #f8fafc; color: #94a3b8; cursor: pointer;
+        box-sizing: border-box; text-align: left; display: flex; justify-content: space-between; align-items: center;
+        transition: 0.2s;
+    }
+    .custom-select-display.has-value { color: #1e293b; background-color: #ffffff; border-color: #8b5cf6; }
+    .custom-select-display::after { content: '▼'; font-size: 12px; color: #94a3b8; margin-left: 10px; }
+    .custom-select-options {
+        position: absolute; top: 100%; left: 0; right: 0; background: #ffffff;
+        border: 1px solid #cbd5e1; border-radius: 8px; margin-top: 4px; z-index: 1000;
+        max-height: 250px; overflow-y: auto; box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        display: none;
+    }
+    .custom-select-options.show { display: block; animation: fadeIn 0.2s; }
+    .custom-select-option { padding: 12px 14px; font-size: 16px; color: #334155; cursor: pointer; border-bottom: 1px solid #f1f5f9; }
+    .custom-select-option:last-child { border-bottom: none; }
+    .custom-select-option:hover { background-color: #f1f5f9; color: #8b5cf6; font-weight: bold; }
+
+    /* Custom Calendar Styles */
+    .calendar { border: 1px solid #cbd5e1; border-radius: 8px; background: white; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+    .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-weight: bold; font-size: 18px; color: #1e293b; }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+    .calendar-day-name { font-size: 13px; color: #64748b; font-weight: bold; padding-bottom: 5px; border-bottom: 1px solid #e2e8f0; margin-bottom: 5px; }
+    .calendar-day { padding: 10px 0; border-radius: 6px; cursor: pointer; font-size: 15px; transition: 0.2s; border: 1px solid transparent; color: #334155; }
+    .calendar-day:hover:not(.empty):not(.disabled) { background-color: #f1f5f9; border-color: #cbd5e1; }
+    .calendar-day.weekend { background-color: #dcfce3; color: #15803d; font-weight: bold; }
+    .calendar-day.selected { background-color: #8b5cf6 !important; color: white !important; font-weight: bold; border-color: #7c3aed !important; box-shadow: 0 2px 4px rgba(139, 92, 246, 0.3); }
+    .calendar-day.empty { cursor: default; }
+    .calendar-day.disabled { color: #cbd5e1; cursor: not-allowed; background-color: #f8fafc; text-decoration: line-through; }
+
+    .date-display-box { width: 100%; padding: 14px; margin-bottom: 15px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; box-sizing: border-box; background-color: #f8fafc; text-align: center; color: #64748b; font-weight: bold; transition: 0.3s; }
+    .date-display-box.active { color: #8b5cf6; border-color: #8b5cf6; background-color: #f5f3ff; }
+
+    /* Button Styles */
+    button { padding: 15px; font-size: 16px; font-weight: 600; cursor: pointer; border: none; border-radius: 8px; transition: all 0.15s ease; position: relative; }
+
+    .nav-btn { background-color: #ffffff !important; color: #334155; border: 1px solid #cbd5e1; box-shadow: 0 4px 0 #94a3b8, 0 5px 10px rgba(0,0,0,0.05); }
+    .nav-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 0 #94a3b8, 0 8px 15px rgba(0,0,0,0.1); }
+    .nav-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 transparent !important; }
+
+    .action-btn { background-color: #ffffff; color: #3b82f6; width: 100%; margin-top: 15px; font-size: 18px; border: 2px solid #3b82f6; box-shadow: 0 4px 0 #2563eb, 0 5px 15px rgba(59, 130, 246, 0.2); }
+    .action-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 0 #2563eb, 0 8px 20px rgba(59, 130, 246, 0.3); }
+    .action-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
+
+    .admin-btn { background-color: #ffffff; color: #64748b; border: 2px solid #94a3b8; width: 100%; font-size: 16px; margin-top: 15px; box-shadow: 0 4px 0 #cbd5e1, 0 5px 10px rgba(0,0,0,0.05); }
+    .admin-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 0 #cbd5e1, 0 8px 15px rgba(0,0,0,0.1); }
+    .admin-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
+
+    .back-btn { background-color: transparent; color: #3b82f6; padding: 0; margin-bottom: 10px; font-size: 15px; width: auto; font-weight: bold; box-shadow: none !important; transform: none !important; border: none; }
+    .back-btn:hover { color: #2563eb; transform: translateX(-3px) !important; box-shadow: none !important; }
+    .back-btn:active { transform: translateX(0) !important; }
+
+    .logout-text-btn { display: block; width: 100%; text-align: right; color: #ef4444; font-size: 14px; font-weight: bold; background: transparent; border: none; box-shadow: none; padding: 0; margin-bottom: 15px; cursor: pointer; transition: 0.2s; }
+    .logout-text-btn:hover { text-decoration: underline; color: #dc2626; transform: none; box-shadow: none; }
+
+    #loginMessage, #setupPinMessage, #adminAuthMessage, #adminDashMessage { text-align: center; font-weight: bold; margin-top: 20px; min-height: 24px; padding: 10px; border-radius: 6px; }
+    .developer-credit { text-align: center; margin-top: 20px; font-size: 13px; color: #94a3b8; font-weight: 500; letter-spacing: 0.3px; }
+  </style>
+</head>
+<body>
+
+  <!-- MAIN APP CONTAINER -->
+  <div class="container" id="mainContainer">
+
+    <!-- PAGE HOME: Landing Page -->
+    <div id="pageHome" class="page active">
+      <h1 class="school-name">SANSKRIT HS VATTOLI</h1>
+      <h2 class="event-name">Vijayotsavam 2026-27</h2>
+      <h3>Special Class Booking</h3>
+      <hr class="divider">
+
+      <h2>Welcome</h2>
+      <div class="list-grid" style="margin-top: 25px;">
+        <button class="nav-btn" style="border-color:#3b82f6; color:#3b82f6;" onclick="showPage('pageLogin')">👨‍🏫 Teacher Login</button>
+        <button class="admin-btn" onclick="showPage('pageAdminLogin')">⚙️ Admin Console</button>
+        <button class="nav-btn" style="border-color:#8b5cf6; color:#8b5cf6; margin-top:10px;" onclick="goToTimetableMenu('pageHome')">📅 View Timetables</button>
+      </div>
+
+      <div class="developer-credit">Designed & Developed by GRR</div>
+    </div>
+
+    <!-- PAGE LOGIN: Teacher Authentication -->
+    <div id="pageLogin" class="page">
+      <button class="back-btn" onclick="showPage('pageHome')">← Back to Home</button>
+      <h1 class="school-name">Teacher Login</h1>
+      <hr class="divider">
+
+      <div id="loginStep1">
+        <label style="font-weight:bold; color:#475569; display:block; margin-bottom:5px;">Select Name</label>
+        <div class="custom-select-container">
+            <div class="custom-select-display" id="display_teacherSelect" onclick="toggleCustomSelect('teacherSelect')">Select Your Name</div>
+            <div class="custom-select-options" id="options_teacherSelect"></div>
+            <input type="hidden" id="teacherSelect">
+        </div>
+
+        <label style="font-weight:bold; color:#475569; display:block; margin-bottom:5px;">Enter PIN</label>
+        <input type="password" id="teacherPin" placeholder="Enter PIN (Default: 1234)" pattern="[0-9]*" inputmode="numeric">
+
+        <button class="action-btn" id="loginBtn" onclick="attemptLogin()">Login</button>
+        <div id="loginMessage" style="display:none; color:#ef4444; background:#fee2e2;"></div>
+      </div>
+
+      <div id="loginStep2" style="display: none; text-align: center;">
+        <h3 style="color:#ef4444; margin-top: 10px;">Security Action Required</h3>
+        <p style="font-size: 14px; margin-bottom: 20px; color:#475569;">Because you are using the default PIN, you must create a new personal PIN to securely remember this device.</p>
+
+        <label style="font-weight:bold; color:#475569; display:block; text-align:left; margin-bottom:5px;">Create New PIN</label>
+        <input type="password" id="newTeacherPinSetup" placeholder="Minimum 4 digits" pattern="[0-9]*" inputmode="numeric">
+
+        <button class="action-btn" style="border-color:#10b981; color:#10b981;" id="saveNewPinBtn" onclick="submitNewPin()">Save New PIN & Login</button>
+        <button class="back-btn" style="margin-top:15px; width:100%; text-align:center;" onclick="cancelPinSetup()">Cancel</button>
+        <div id="setupPinMessage" style="display:none; color:#ef4444; background:#fee2e2;"></div>
+      </div>
+    </div>
+
+    <!-- PAGE ADMIN LOGIN: Admin Authentication -->
+    <div id="pageAdminLogin" class="page">
+      <button class="back-btn" onclick="showPage('pageHome')">← Back to Home</button>
+      <h1 class="school-name" style="color:#dc2626;">Admin Access</h1>
+      <hr class="divider">
+      <label style="font-weight:bold; color:#475569; display:block; margin-bottom:5px;">Admin PIN</label>
+      <input type="password" id="adminPinInput" placeholder="Enter Admin PIN">
+      <button class="action-btn" style="border-color:#dc2626; color:#dc2626;" id="adminAuthBtn" onclick="verifyAdmin()">Enter Console</button>
+      <div id="adminAuthMessage" style="display:none; color:#ef4444; background:#fee2e2;"></div>
+    </div>
+
+    <!-- PAGE ADMIN DASHBOARD -->
+    <div id="pageAdminDash" class="page">
+      <button class="back-btn" onclick="logoutAdmin()">← Exit Admin</button>
+      <h1 class="school-name">Admin Console</h1>
+      <h2>Set Teacher PINs</h2>
+      <hr class="divider">
+
+      <label style="font-weight:bold; color:#475569; display:block; margin-bottom:5px;">Select Teacher</label>
+      <div class="custom-select-container">
+          <div class="custom-select-display" id="display_adminTeacherSelect" onclick="toggleCustomSelect('adminTeacherSelect')">Select Teacher</div>
+          <div class="custom-select-options" id="options_adminTeacherSelect"></div>
+          <input type="hidden" id="adminTeacherSelect">
+      </div>
+
+      <label style="font-weight:bold; color:#475569; display:block; margin-bottom:5px;">Assign New PIN</label>
+      <input type="password" id="newTeacherPin" placeholder="Enter new PIN (e.g. 1234)" pattern="[0-9]*" inputmode="numeric">
+
+      <button class="action-btn" id="setPinBtn" onclick="setTeacherPin()">Save Custom PIN</button>
+      <button class="nav-btn" style="width: 100%; border-color:#f59e0b; color:#d97706; margin-top:15px;" onclick="resetToDefaultPin()">Reset to Default (1234)</button>
+      <div id="adminDashMessage" style="display:none; color:#ef4444; background:#fee2e2;"></div>
+
+      <hr class="divider">
+      <div class="list-grid" style="margin-top:15px;">
+        <button class="nav-btn" style="border-color:#8b5cf6; color:#8b5cf6;" onclick="showBookingPage('pageAdminDash')">📅 Check Special Class Slots</button>
+        <button class="nav-btn" style="border-color:#3b82f6; color:#3b82f6;" onclick="goToTimetableMenu('pageAdminDash')">📄 View Timetables</button>
+      </div>
+      <div class="developer-credit">Designed & Developed by GRR</div>
+    </div>
+
+    <!-- PAGE BOOKING: Special Class Booking System -->
+    <div id="pageBooking" class="page">
+      <button class="back-btn" id="bookingBackBtn" onclick="goBackFromBooking()" style="display:none;">← Back</button>
+      <button class="logout-text-btn" id="logoutBtnBooking" onclick="logoutDevice()" style="display:none;">Logout Device</button>
+
+      <h1 class="school-name">Special Classes</h1>
+      <h3 id="bookingGreeting" style="color:#3b82f6; font-weight:bold; margin-bottom:5px; text-align:center;"></h3>
+      <h3 id="bookingSubtitle" style="color:#8b5cf6; margin-top: 0; margin-bottom: 20px;">Book Your Slots</h3>
+
+      <!-- MY BOOKINGS SECTION -->
+      <div id="myBookingsSection" style="display:none; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:15px; margin-bottom:20px;">
+         <h4 id="myBookingsTitle" style="margin-top:0; margin-bottom:15px; color:#3b82f6; text-align:center;">📋 My Bookings</h4>
+         <div id="myBookingsList"></div>
+      </div>
+
+      <!-- Custom Booking Calendar -->
+      <div id="bookingDateDisplay" class="date-display-box">Select Date</div>
+      <div id="bookingCalendar" class="calendar"></div>
+      <input type="hidden" id="bookDate">
+
+      <!-- Custom Booking Class Select -->
+      <div class="custom-select-container">
+          <div class="custom-select-display" id="display_bookClass" onclick="toggleCustomSelect('bookClass')">Select Class</div>
+          <div class="custom-select-options" id="options_bookClass"></div>
+          <input type="hidden" id="bookClass">
+      </div>
+
+      <div id="bookingLoading" style="display:none; text-align:center; color:#8b5cf6; font-weight:bold; margin: 20px 0;">Syncing with Server... ⏳</div>
+      <div id="bookingMsg" style="display:none; text-align:center; color:#ef4444; font-weight:bold; margin: 10px 0;"></div>
+      <div id="slotsContainer" style="margin-top: 20px;"></div>
+
+      <hr class="divider">
+      <button class="nav-btn" style="border-color:#8b5cf6; color:#8b5cf6; width:100%; margin-top: 5px;" onclick="goToTimetableMenu('pageBooking')">📅 View Timetables</button>
+
+      <div class="developer-credit">Designed & Developed by GRR</div>
+    </div>
+
+    <!-- PAGE TIMETABLE MENU -->
+    <div id="pageTimetableMenu" class="page">
+      <button class="back-btn" onclick="goBackFromTimetableMenu()">← Back</button>
+      <h1 class="school-name">Timetables</h1>
+      <h3 style="color:#8b5cf6; margin-top: -5px; margin-bottom: 20px;">Generate PDF Timetable</h3>
+
+      <!-- Custom TT Calendar -->
+      <div id="ttDateDisplay" class="date-display-box">Select Date</div>
+      <div id="ttCalendar" class="calendar"></div>
+
+      <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 15px; margin-bottom: 15px;">
+          <h4 style="margin-top: 0; margin-bottom: 10px; color:#334155; text-align:center;">Classwise Timetable</h4>
+
+          <div class="custom-select-container" style="margin-bottom: 10px;">
+              <div class="custom-select-display" id="display_ttClassSelect" onclick="toggleCustomSelect('ttClassSelect')">Select Class</div>
+              <div class="custom-select-options" id="options_ttClassSelect"></div>
+              <input type="hidden" id="ttClassSelect">
+          </div>
+
+          <button id="btnGenClass" class="action-btn" style="border-color:#8b5cf6; color:#8b5cf6; margin-top:5px;" onclick="fetchAndGenerateTimetable('classwise')">Generate Classwise</button>
+          <div id="ttClassMsg" style="text-align:center; color:#ef4444; font-weight:bold; margin-top: 10px; display:none;"></div>
+      </div>
+
+      <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 15px;">
+          <h4 style="margin-top: 0; margin-bottom: 10px; color:#334155; text-align:center;">Divisionwise Timetable</h4>
+
+          <div class="custom-select-container" style="margin-bottom: 10px;">
+              <div class="custom-select-display" id="display_ttDivSelect" onclick="toggleCustomSelect('ttDivSelect')">Select Division</div>
+              <div class="custom-select-options" id="options_ttDivSelect"></div>
+              <input type="hidden" id="ttDivSelect">
+          </div>
+
+          <button id="btnGenDiv" class="action-btn" style="border-color:#8b5cf6; color:#8b5cf6; margin-top:5px;" onclick="fetchAndGenerateTimetable('divisionwise')">Generate Divisionwise</button>
+          <div id="ttDivMsg" style="text-align:center; color:#ef4444; font-weight:bold; margin-top: 10px; display:none;"></div>
+      </div>
+
+      <div class="developer-credit">Designed & Developed by GRR</div>
+    </div>
+
+  </div> <!-- CLOSE MAIN CONTAINER -->
+
+  <!-- FULL-WIDTH TIMETABLE VIEW -->
+  <div id="pageTimetableView" class="table-container-wrapper page">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+      <button class="back-btn" onclick="showPage('pageTimetableMenu')" style="margin-bottom: 0;">← Back</button>
+      <button id="downloadTtBtn" class="nav-btn" style="border-color: #8b5cf6; color: #8b5cf6; padding: 10px 15px; font-size: 14px;" onclick="downloadTimetablePDF()">📥 Download PDF</button>
+    </div>
+    <div id="ttViewMessage" style="text-align:center; color:#ef4444; font-weight:bold; margin-bottom: 10px; display:none;"></div>
+    <div id="ttViewContainer" style="background:white; border-radius:8px; border:1px solid #cbd5e1; padding: 10px; overflow-x: auto;"></div>
+    <div class="developer-credit">Designed & Developed by GRR</div>
+  </div>
+
+  <script>
+    // PASTE YOUR NEW SPECIAL CLASS BOOKING GOOGLE APPS SCRIPT WEB APP URL BELOW
+    const scriptURL = 'PASTE_YOUR_NEW_BOOKING_APPS_SCRIPT_URL_HERE';
+
+    // --- CUSTOM DROPDOWN ENGINE ---
+    function toggleCustomSelect(id) {
+        let opts = document.getElementById('options_' + id);
+        let isShowing = opts.classList.contains('show');
+        closeAllCustomSelects('');
+        if (!isShowing) opts.classList.add('show');
+    }
+
+    function closeAllCustomSelects(exceptId) {
+        document.querySelectorAll('.custom-select-options').forEach(el => {
+            if (el.id !== 'options_' + exceptId) el.classList.remove('show');
+        });
+    }
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.custom-select-container')) {
+            closeAllCustomSelects('');
+        }
+    });
+
+    function selectCustomOption(selectId, value, text, onChangeHandler) {
+        let hiddenInput = document.getElementById(selectId);
+        hiddenInput.value = value;
+        let display = document.getElementById('display_' + selectId);
+        display.textContent = text;
+        display.classList.add('has-value');
+        closeAllCustomSelects('');
+        if (onChangeHandler && typeof window[onChangeHandler] === 'function') {
+            window[onChangeHandler]();
+        }
+    }
+
+    function updateCustomSelectOptions(selectId, optionsArray, defaultText, onChangeHandler) {
+        let container = document.getElementById('options_' + selectId);
+        let html = '';
+        optionsArray.forEach(opt => {
+            let val = opt.value.replace(/'/g, "\\'");
+            let txt = opt.text.replace(/'/g, "\\'");
+            html += `<div class="custom-select-option" onclick="selectCustomOption('${selectId}', '${val}', '${txt}', '${onChangeHandler}')">${opt.text}</div>`;
+        });
+        container.innerHTML = html;
+        document.getElementById(selectId).value = "";
+        let display = document.getElementById('display_' + selectId);
+        display.textContent = defaultText;
+        display.classList.remove('has-value');
+    }
+
+    // --- TEACHER DATA ---
+    const languageTeachers = ["Aneesh A", "AP Najee Ahammed", "CK Leela", "KV Sheeba", "Shyna R", "Smitha KK", "T Sayad"];
+
+    const teacherMapping = {
+      "Biology": {
+          "10A": "ASHITHA S P", "10B": "K ROOSY CONTRACTOR", "10C": "KK RINCY", "10D": "ASHITHA S P", "10E": "KK RINCY", "10F": "K ROOSY CONTRACTOR", "10G": "K ROOSY CONTRACTOR", "10H": "ASHITHA S P",
+          "9A": "K ROOSY CONTRACTOR", "9B": "ASHITHA S P", "9C": "KK RINCY", "9D": "KK RINCY", "9E": "K ROOSY CONTRACTOR", "9F": "ASHITHA S P", "9G": "ASHITHA S P", "9H": "KK RINCY",
+          "8A": "ASHITHA S P", "8B": "KK RINCY", "8C": "K ROOSY CONTRACTOR", "8D": "ASHITHA S P", "8E": "K ROOSY CONTRACTOR", "8F": "KK RINCY", "8G": "K ROOSY CONTRACTOR", "8H": "K ROOSY CONTRACTOR"
+      },
+      "Chemistry": {
+          "10A": "SREERAG GR", "10B": "SREERAG GR", "10C": "AMRUTHA R", "10D": "AMRUTHA R", "10E": "AMRUTHA R", "10F": "AMRUTHA R", "10G": "SREERAG GR", "10H": "SREERAG GR",
+          "9A": "AMRUTHA R", "9B": "SREERAG GR", "9C": "AMRUTHA R", "9D": "SREERAG GR", "9E": "SREERAG GR", "9F": "SREERAG GR", "9G": "AMRUTHA R", "9H": "AMRUTHA R",
+          "8A": "AMRUTHA R", "8B": "UR THRISALA", "8C": "SREERAG GR", "8D": "AMRUTHA R", "8E": "UR THRISALA", "8F": "UR THRISALA", "8G": "UR THRISALA", "8H": "UR THRISALA"
+      },
+      "English": {
+          "10A": "V BRIJISHA", "10B": "AP MUNEER", "10C": "KK SREENA", "10D": "P MIDHUN", "10E": "SANATH SN", "10F": "V BRIJISHA", "10G": "KK SREENA", "10H": "AP MUNEER",
+          "9A": "AP MUNEER", "9B": "V BRIJISHA", "9C": "P MIDHUN", "9D": "P MIDHUN", "9E": "KK SREENA", "9F": "SANATH SN", "9G": "AP MUNEER", "9H": "SANATH SN",
+          "8A": "KK SREENA", "8B": "V BRIJISHA", "8C": "SANATH SN", "8D": "P MIDHUN", "8E": "P MIDHUN", "8F": "SANATH SN", "8G": "V BRIJISHA", "8H": "AP MUNEER"
+      },
+      "Hindi": {
+          "10A": "VK REEJA", "10B": "P DEEPIKA", "10C": "P K GOPIKA", "10D": "P K GOPIKA", "10E": "P DEEPIKA", "10F": "VK REEJA", "10G": "P DEEPIKA", "10H": "VK REEJA",
+          "9A": "P K GOPIKA", "9B": "VK REEJA", "9C": "P DEEPIKA", "9D": "P K GOPIKA", "9E": "VK REEJA", "9F": "P DEEPIKA", "9G": "P K GOPIKA", "9H": "VK REEJA",
+          "8A": "P DEEPIKA", "8B": "P K GOPIKA", "8C": "VK REEJA", "8D": "P DEEPIKA", "8E": "P DEEPIKA", "8F": "VK REEJA", "8G": "P K GOPIKA", "8H": "P K GOPIKA"
+      },
+      "Mathematics": {
+          "10A": "TP THULASIDAS", "10B": "VK FAHEEMA", "10C": "TP THULASIDAS", "10D": "VP RAGILA", "10E": "NK ABHINA", "10F": "NK ABHINA", "10G": "TP DIJA", "10H": "CB ABHILASH",
+          "9A": "VP RAGILA", "9B": "TP THULASIDAS", "9C": "TP DIJA", "9D": "NK ABHINA", "9E": "CB ABHILASH", "9F": "VK FAHEEMA", "9G": "CB ABHILASH", "9H": "VP RAGILA",
+          "8A": "VK FAHEEMA", "8B": "NK ABHINA", "8C": "VP RAGILA", "8D": "VK FAHEEMA", "8E": "TP DIJA", "8F": "CB ABHILASH", "8G": "TP DIJA", "8H": "TP THULASIDAS"
+      },
+      "Physics": {
+          "10A": "CP LIJO", "10B": "UR THRISALA", "10C": "INDULEKHA NR", "10D": "UR THRISALA", "10E": "CP LIJO", "10F": "CP LIJO", "10G": "INDULEKHA NR", "10H": "INDULEKHA NR",
+          "9A": "CP LIJO", "9B": "CP LIJO", "9C": "UR THRISALA", "9D": "INDULEKHA NR", "9E": "UR THRISALA", "9F": "INDULEKHA NR", "9G": "INDULEKHA NR", "9H": "UR THRISALA",
+          "8A": "CP LIJO", "8B": "INDULEKHA NR", "8C": "CP LIJO", "8D": "CP LIJO", "8E": "INDULEKHA NR", "8F": "CP LIJO", "8G": "INDULEKHA NR", "8H": "CP LIJO"
+      },
+      "Social Science": {
+          "10A": "AP RAJEEVAN", "10B": "MP SREEKANTH", "10C": "AP RAJEEVAN", "10D": "NISAR EDATHIL", "10E": "NISAR EDATHIL", "10F": "MK BINDU", "10G": "MK BINDU", "10H": "NK NIJISHA",
+          "9A": "MP SREEKANTH", "9B": "NK NIJISHA", "9C": "MP SREEKANTH", "9D": "NK NIJISHA", "9E": "NISAR EDATHIL", "9F": "MK BINDU", "9G": "NISAR EDATHIL", "9H": "MK BINDU",
+          "8A": "AP RAJEEVAN", "8B": "MP SREEKANTH", "8C": "AP RAJEEVAN", "8D": "NK NIJISHA", "8E": "AP RAJEEVAN", "8F": "NISAR EDATHIL", "8G": "MP SREEKANTH", "8H": "MK BINDU"
+      },
+      "IT": {
+          "8D": "ASHITHA S P", "9D": "NK NIJISHA", "9H": "KK RINCY", "10C": "KK SREENA", "10E": "KK SREENA", "9E": "CB ABHILASH",
+          "10F": "NK ABHINA", "10B": "TP DIJA", "10G": "TP DIJA", "8A": "VK FAHEEMA", "8E": "VK FAHEEMA", "9A": "VP RAGILA",
+          "9C": "VP RAGILA", "8B": "INDULEKHA NR", "8G": "UR THRISALA", "10D": "AP Najee Ahammed", "10H": "AP Najee Ahammed",
+          "8H": "Smitha KK", "8F": "Smitha KK", "9F": "Smitha KK"
+      }
+    };
+
+    // --- STATE VARIABLES ---
+    let loggedInUser = null;
+    let tempLoginUser = "";
+    let tempLoginPin = "";
+    let adminToken = "";
+    let specialBookings = {};
+    let bookingReturnPage = 'pageHome';
+    let ttReturnPage = 'pageHome';
+
+    let bookingCalMonth = new Date().getMonth();
+    let bookingCalYear = new Date().getFullYear();
+    let ttCalMonth = new Date().getMonth();
+    let ttCalYear = new Date().getFullYear();
+
+    window.bookingSelectedDate = null;
+    window.ttSelectedDate = null;
+    window.currentTimetableTarget = null;
+    window.currentTimetableDate = null;
+
+    // --- INITIALIZATION ---
+    window.addEventListener('load', function() {
+      const teacherSet = new Set(languageTeachers);
+      for (let sub in teacherMapping) {
+        for (let cls in teacherMapping[sub]) {
+          teacherSet.add(teacherMapping[sub][cls]);
+        }
+      }
+      const sortedTeachers = Array.from(teacherSet).sort();
+
+      let teacherOptions = [];
+      let adminOptions = [{value: "Admin", text: "Admin (Change my PIN)"}];
+
+      sortedTeachers.forEach(t => {
+          teacherOptions.push({value: t, text: t});
+          adminOptions.push({value: t, text: t});
+      });
+
+      updateCustomSelectOptions('teacherSelect', teacherOptions, 'Select Your Name', '');
+      updateCustomSelectOptions('adminTeacherSelect', adminOptions, 'Select Teacher', '');
+
+      const savedTeacher = localStorage.getItem('loggedTeacher_booking');
+      if (savedTeacher) {
+          loggedInUser = savedTeacher;
+          showBookingPage('pageHome');
+      }
+    });
+
+    function showPage(pageId) {
+      document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+      document.getElementById(pageId).classList.add('active');
+
+      if (pageId === 'pageTimetableView') {
+        document.getElementById('mainContainer').style.display = 'none';
+      } else {
+        document.getElementById('mainContainer').style.display = 'block';
+      }
+
+      const msgs = ['loginMessage', 'setupPinMessage', 'adminAuthMessage', 'adminDashMessage'];
+      msgs.forEach(m => {
+          let el = document.getElementById(m);
+          if (el) {
+              el.textContent = "";
+              el.style.display = "none";
+          }
+      });
+    }
+
+    // --- CALENDAR ENGINE ---
+    function renderCustomCalendar(containerId, year, month, selectedDateStr, onSelectFuncStr, prefix) {
+        let firstDay = new Date(year, month, 1).getDay();
+        let daysInMonth = new Date(year, month + 1, 0).getDate();
+        let today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+        let html = `<div class="calendar-header">
+            <button type="button" class="back-btn" style="margin:0; font-size:22px; padding:0 10px;" onclick="changeMonth('${prefix}', -1)">&lt;</button>
+            <span>${monthNames[month]} ${year}</span>
+            <button type="button" class="back-btn" style="margin:0; font-size:22px; padding:0 10px;" onclick="changeMonth('${prefix}', 1)">&gt;</button>
+        </div>
+        <div class="calendar-grid">
+            <div class="calendar-day-name">Sun</div><div class="calendar-day-name">Mon</div><div class="calendar-day-name">Tue</div><div class="calendar-day-name">Wed</div><div class="calendar-day-name">Thu</div><div class="calendar-day-name">Fri</div><div class="calendar-day-name">Sat</div>`;
+
+        for (let i = 0; i < firstDay; i++) html += `<div class="calendar-day empty"></div>`;
+
+        for (let d = 1; d <= daysInMonth; d++) {
+            let curDate = new Date(year, month, d);
+            let dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            let dayOfWeek = curDate.getDay();
+
+            let classes = ['calendar-day'];
+            if (dayOfWeek === 0 || dayOfWeek === 6) classes.push('weekend');
+            if (dateStr === selectedDateStr) classes.push('selected');
+            if (curDate < today) classes.push('disabled');
+
+            if (curDate < today) {
+                html += `<div class="${classes.join(' ')}">${d}</div>`;
+            } else {
+                html += `<div class="${classes.join(' ')}" onclick="${onSelectFuncStr}('${dateStr}')">${d}</div>`;
+            }
+        }
+        html += `</div>`;
+        document.getElementById(containerId).innerHTML = html;
+    }
+
+    function changeMonth(prefix, offset) {
+        if (prefix === 'booking') {
+            bookingCalMonth += offset;
+            if (bookingCalMonth < 0) { bookingCalMonth = 11; bookingCalYear--; }
+            else if (bookingCalMonth > 11) { bookingCalMonth = 0; bookingCalYear++; }
+            renderCustomCalendar('bookingCalendar', bookingCalYear, bookingCalMonth, window.bookingSelectedDate, 'selectBookingDate', 'booking');
+        } else {
+            ttCalMonth += offset;
+            if (ttCalMonth < 0) { ttCalMonth = 11; ttCalYear--; }
+            else if (ttCalMonth > 11) { ttCalMonth = 0; ttCalYear++; }
+            renderCustomCalendar('ttCalendar', ttCalYear, ttCalMonth, window.ttSelectedDate, 'selectTTDate', 'tt');
+        }
+    }
+
+    function selectBookingDate(dateStr) {
+        window.bookingSelectedDate = dateStr;
+        document.getElementById('bookDate').value = dateStr;
+        document.getElementById('bookingDateDisplay').textContent = "Selected Date: " + dateStr;
+        document.getElementById('bookingDateDisplay').classList.add('active');
+        renderCustomCalendar('bookingCalendar', bookingCalYear, bookingCalMonth, dateStr, 'selectBookingDate', 'booking');
+        renderBookings();
+    }
+
+    function selectTTDate(dateStr) {
+        window.ttSelectedDate = dateStr;
+        document.getElementById('ttDateDisplay').textContent = "Selected Date: " + dateStr;
+        document.getElementById('ttDateDisplay').classList.add('active');
+        renderCustomCalendar('ttCalendar', ttCalYear, ttCalMonth, dateStr, 'selectTTDate', 'tt');
+    }
+
+    // --- AUTHENTICATION ---
+    function attemptLogin() {
+        const user = document.getElementById('teacherSelect').value;
+        const pin = document.getElementById('teacherPin').value.trim();
+        const msg = document.getElementById('loginMessage');
+        const btn = document.getElementById('loginBtn');
+
+        if (!user) { msg.style.display = "block"; msg.style.color = "#ef4444"; msg.style.backgroundColor = "#fee2e2"; msg.textContent = "Please select your name."; return; }
+        if (!pin) { msg.style.display = "block"; msg.style.color = "#ef4444"; msg.style.backgroundColor = "#fee2e2"; msg.textContent = "Please enter your PIN. Default is 1234."; return; }
+
+        btn.textContent = "Verifying..."; btn.disabled = true;
+
+        fetch(scriptURL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: "login", user: user, pin: pin })
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.textContent = "Login"; btn.disabled = false;
+            if (data.status === "success") {
+                if (data.requiresReset) {
+                    tempLoginUser = user;
+                    tempLoginPin = pin;
+                    document.getElementById('loginStep1').style.display = "none";
+                    document.getElementById('loginStep2').style.display = "block";
+                } else {
+                    completeLogin(user);
+                }
+            } else {
+                msg.style.display = "block"; msg.style.color = "#ef4444"; msg.style.backgroundColor = "#fee2e2"; msg.textContent = data.message;
+            }
+        })
+        .catch(err => {
+            btn.textContent = "Login"; btn.disabled = false;
+            msg.style.display = "block"; msg.style.color = "#ef4444"; msg.style.backgroundColor = "#fee2e2"; msg.textContent = "Network error connecting to server.";
+        });
+    }
+
+    function submitNewPin() {
+        const newPin = document.getElementById('newTeacherPinSetup').value.trim();
+        const msg = document.getElementById('setupPinMessage');
+        const btn = document.getElementById('saveNewPinBtn');
+
+        if (!newPin || newPin.length < 4 || newPin === "1234") {
+            msg.style.display = "block"; msg.style.color = "#ef4444"; msg.style.backgroundColor = "#fee2e2";
+            msg.textContent = "PIN must be at least 4 digits and cannot be 1234.";
+            return;
+        }
+
+        btn.textContent = "Saving..."; btn.disabled = true;
+
+        fetch(scriptURL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: "changeMyPin", user: tempLoginUser, oldPin: tempLoginPin, newPin: newPin })
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.textContent = "Save New PIN & Login"; btn.disabled = false;
+            if (data.status === "success") {
+                completeLogin(tempLoginUser);
+            } else {
+                msg.style.display = "block"; msg.style.color = "#ef4444"; msg.style.backgroundColor = "#fee2e2"; msg.textContent = data.message;
+            }
+        })
+        .catch(err => {
+            btn.textContent = "Save New PIN & Login"; btn.disabled = false;
+            msg.style.display = "block"; msg.style.color = "#ef4444"; msg.style.backgroundColor = "#fee2e2"; msg.textContent = "Network error.";
+        });
+    }
+
+    function cancelPinSetup() {
+        document.getElementById('loginStep1').style.display = "block";
+        document.getElementById('loginStep2').style.display = "none";
+        document.getElementById('teacherPin').value = "";
+    }
+
+    function completeLogin(user) {
+        loggedInUser = user;
+        localStorage.setItem('loggedTeacher_booking', user);
+
+        document.getElementById('teacherPin').value = "";
+        document.getElementById('newTeacherPinSetup').value = "";
+        document.getElementById('loginStep1').style.display = "block";
+        document.getElementById('loginStep2').style.display = "none";
+        document.getElementById('teacherSelect').value = "";
+        let displayEl = document.getElementById('display_teacherSelect');
+        if (displayEl) {
+            displayEl.textContent = "Select Your Name";
+            displayEl.classList.remove('has-value');
+        }
+
+        showBookingPage('pageHome');
+    }
+
+    function logoutDevice() {
+        let btn = document.getElementById('logoutBtnBooking');
+        if (!btn.classList.contains('confirm-mode')) {
+            btn.dataset.ogText = btn.textContent;
+            btn.textContent = "Sure?";
+            btn.classList.add('confirm-mode');
+            setTimeout(() => {
+                if (btn.classList.contains('confirm-mode')) {
+                    btn.textContent = btn.dataset.ogText;
+                    btn.classList.remove('confirm-mode');
+                }
+            }, 3000);
+            return;
+        }
+
+        btn.textContent = btn.dataset.ogText || "Logout Device";
+        btn.classList.remove('confirm-mode');
+
+        loggedInUser = null;
+        adminToken = "";
+        localStorage.removeItem('loggedTeacher_booking');
+        btn.style.display = "none";
+        showPage('pageHome');
+    }
+
+    function verifyAdmin() {
+        const pin = document.getElementById('adminPinInput').value.trim();
+        const msg = document.getElementById('adminAuthMessage');
+        const btn = document.getElementById('adminAuthBtn');
+
+        if (!pin) { msg.style.display = "block"; msg.style.color = "#ef4444"; msg.style.backgroundColor = "#fee2e2"; msg.textContent = "Enter Admin PIN."; return; }
+
+        btn.textContent = "Checking..."; btn.disabled = true;
+
+        fetch(scriptURL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: "login", user: "Admin", pin: pin })
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.textContent = "Enter Console"; btn.disabled = false;
+            if (data.status === "success" && data.role === "admin") {
+                adminToken = pin;
+                loggedInUser = "Admin";
+                document.getElementById('adminPinInput').value = "";
+                showPage('pageAdminDash');
+            } else {
+                msg.style.display = "block"; msg.style.color = "#ef4444"; msg.style.backgroundColor = "#fee2e2"; msg.textContent = "Incorrect Admin PIN.";
+            }
+        })
+        .catch(err => {
+            btn.textContent = "Enter Console"; btn.disabled = false;
+            msg.style.display = "block"; msg.style.color = "#ef4444"; msg.style.backgroundColor = "#fee2e2"; msg.textContent = "Network error.";
+        });
+    }
+
+    function resetToDefaultPin() {
+        const targetTeacher = document.getElementById('adminTeacherSelect').value;
+        const msg = document.getElementById('adminDashMessage');
+        if (targetTeacher === "Admin" || targetTeacher === "") {
+            msg.style.display = "block"; msg.style.color = "#ef4444"; msg.style.backgroundColor = "#fee2e2";
+            msg.textContent = "Select a valid teacher.";
+            return;
+        }
+        document.getElementById('newTeacherPin').value = "1234";
+        setTeacherPin();
+    }
+
+    function setTeacherPin() {
+        const targetTeacher = document.getElementById('adminTeacherSelect').value;
+        const newPin = document.getElementById('newTeacherPin').value.trim();
+        const msg = document.getElementById('adminDashMessage');
+        const btn = document.getElementById('setPinBtn');
+
+        if (!targetTeacher) { msg.style.display = "block"; msg.style.color = "#ef4444"; msg.style.backgroundColor = "#fee2e2"; msg.textContent = "Please select a teacher."; return; }
+        if (!newPin || newPin.length < 4) { msg.style.display = "block"; msg.style.color = "#ef4444"; msg.style.backgroundColor = "#fee2e2"; msg.textContent = "PIN must be at least 4 digits."; return; }
+
+        btn.textContent = "Saving..."; btn.disabled = true;
+
+        fetch(scriptURL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: "setPin", adminPin: adminToken, teacher: targetTeacher, newPin: newPin })
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.textContent = "Save Custom PIN"; btn.disabled = false;
+            if (data.status === "success") {
+                msg.style.display = "block"; msg.style.color = "#10b981"; msg.style.backgroundColor = "#d1fae5"; msg.textContent = data.message;
+                document.getElementById('newTeacherPin').value = "";
+                document.getElementById('adminTeacherSelect').value = "";
+                let displayEl = document.getElementById('display_adminTeacherSelect');
+                if (displayEl) {
+                    displayEl.textContent = "Select Teacher";
+                    displayEl.classList.remove('has-value');
+                }
+                if (targetTeacher === "Admin") { adminToken = newPin; }
+            } else {
+                msg.style.display = "block"; msg.style.color = "#ef4444"; msg.style.backgroundColor = "#fee2e2"; msg.textContent = data.message;
+            }
+        })
+        .catch(err => {
+            btn.textContent = "Save Custom PIN"; btn.disabled = false;
+            msg.style.display = "block"; msg.style.color = "#ef4444"; msg.style.backgroundColor = "#fee2e2"; msg.textContent = "Network error.";
+        });
+    }
+
+    function logoutAdmin() {
+        adminToken = "";
+        loggedInUser = null;
+        showPage('pageHome');
+    }
+
+    // --- SPECIAL BOOKING SYSTEM ---
+    function showBookingPage(fromPage) {
+        bookingReturnPage = fromPage || 'pageHome';
+        showPage('pageBooking');
+
+        let subtitle = document.getElementById('bookingSubtitle');
+        let greeting = document.getElementById('bookingGreeting');
+        let backBtn = document.getElementById('bookingBackBtn');
+        let logoutBtn = document.getElementById('logoutBtnBooking');
+
+        if (loggedInUser === 'Admin') {
+            greeting.textContent = "Admin View";
+            subtitle.textContent = "Check the slots";
+            backBtn.style.display = "inline-block";
+            logoutBtn.style.display = "none";
+        } else {
+            greeting.textContent = "Welcome, " + loggedInUser;
+            subtitle.textContent = "Book Your Slots";
+            backBtn.style.display = "none";
+            logoutBtn.style.display = "block";
+        }
+
+        document.getElementById('bookDate').value = "";
+        window.bookingSelectedDate = null;
+        document.getElementById('bookingDateDisplay').textContent = "Select Date";
+        document.getElementById('bookingDateDisplay').classList.remove('active');
+        document.getElementById('slotsContainer').innerHTML = "";
+        document.getElementById('myBookingsSection').style.display = 'none';
+        document.getElementById('bookingMsg').style.display = 'none';
+
+        let allowedDivs = [];
+        ['10', '9', '8'].forEach(std => {
+            ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].forEach(div => {
+                let cls = std + div;
+                if (loggedInUser === 'Admin' || languageTeachers.includes(loggedInUser)) {
+                    allowedDivs.push(cls);
+                } else {
+                    let subs = getTeacherSubjectsForClass(loggedInUser, cls);
+                    if (subs.length > 0) allowedDivs.push(cls);
+                }
+            });
+        });
+
+        let bookClassOptions = [];
+        allowedDivs.forEach(cls => {
+            bookClassOptions.push({value: cls, text: 'Class ' + cls});
+        });
+        updateCustomSelectOptions('bookClass', bookClassOptions, 'Select Class', 'renderBookings');
+
+        bookingCalMonth = new Date().getMonth();
+        bookingCalYear = new Date().getFullYear();
+        renderCustomCalendar('bookingCalendar', bookingCalYear, bookingCalMonth, null, 'selectBookingDate', 'booking');
+
+        fetchBookings();
+    }
+
+    function goBackFromBooking() {
+        showPage(bookingReturnPage);
+    }
+
+    function fetchBookings() {
+        document.getElementById('bookingLoading').style.display = "block";
+        document.getElementById('bookingMsg').style.display = "none";
+
+        fetch(scriptURL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: "getBookings" })
+        })
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById('bookingLoading').style.display = "none";
+            if (data.status === "success") {
+                specialBookings = data.data || {};
+                renderMyBookings();
+                renderBookings();
+            } else {
+                document.getElementById('bookingMsg').textContent = data.message || "Error loading bookings.";
+                document.getElementById('bookingMsg').style.display = "block";
+            }
+        })
+        .catch(err => {
+            document.getElementById('bookingLoading').style.display = "none";
+            document.getElementById('bookingMsg').textContent = "Network error syncing bookings.";
+            document.getElementById('bookingMsg').style.display = "block";
+        });
+    }
+
+    function renderMyBookings() {
+        let container = document.getElementById('myBookingsList');
+        let section = document.getElementById('myBookingsSection');
+        let title = document.getElementById('myBookingsTitle');
+
+        if (!loggedInUser) {
+            section.style.display = 'none';
+            return;
+        }
+
+        title.textContent = loggedInUser === 'Admin' ? "📋 All Bookings" : "📋 My Bookings";
+
+        let myB = [];
+        let today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        for (let date in specialBookings) {
+            let parts = date.split('-');
+            if (parts.length !== 3) continue;
+            let dObj = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+            if (dObj < today) continue;
+
+            for (let cls in specialBookings[date]) {
+                for (let slot in specialBookings[date][cls]) {
+                    let b = specialBookings[date][cls][slot];
+                    if (b.teacher === loggedInUser || loggedInUser === 'Admin') {
+                        myB.push({ date: date, cls: cls, slotIndex: slot, subject: b.subject, teacher: b.teacher });
+                    }
+                }
+            }
+        }
+
+        if (myB.length === 0) {
+            let msg = loggedInUser === 'Admin' ? "No upcoming bookings exist." : "You have no upcoming bookings.";
+            container.innerHTML = `<div style="padding: 10px; text-align:center; color:#64748b; font-weight:bold;">${msg}</div>`;
+            section.style.display = 'block';
+            return;
+        }
+
+        myB.sort((a, b) => new Date(a.date) - new Date(b.date) || Number(a.slotIndex) - Number(b.slotIndex));
+
+        let slotsText = ["9:30 AM - 11:00 AM", "11:15 AM - 12:45 PM", "2:00 PM - 3:30 PM"];
+        let html = '';
+        myB.forEach(b => {
+            let titleText = loggedInUser === 'Admin' ? `${b.subject} (${b.teacher})` : b.subject;
+            let cancelBtnHtml = '';
+            if (loggedInUser !== 'Admin') {
+                cancelBtnHtml = `<button class="nav-btn" style="padding: 6px 12px; font-size: 13px; border-color: #ef4444; color: #ef4444; margin: 0; min-width: 75px;" onclick="cancelBooking('${b.date}', '${b.cls}', ${b.slotIndex}, event)">Cancel</button>`;
+            }
+
+            html += `<div style="background: #ffffff; border: 1px solid #cbd5e1; padding: 10px; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;">
+                <div style="line-height:1.4;">
+                    <strong style="color: #3b82f6;">${b.date}</strong> | <span style="font-weight:bold; color:#1e293b;">Class ${b.cls}</span><br>
+                    <span style="font-size: 13px; color: #64748b;">${slotsText[b.slotIndex]} - ${titleText}</span>
+                </div>
+                ${cancelBtnHtml}
+            </div>`;
+        });
+        container.innerHTML = html;
+        section.style.display = 'block';
+    }
+
+    function getTeacherSubjectsForClass(teacher, className) {
+        let subs = [];
+        if (languageTeachers.includes(teacher)) subs.push("Language");
+        for (let sub in teacherMapping) {
+            if (teacherMapping[sub][className] === teacher) subs.push(sub);
+        }
+        return [...new Set(subs)];
+    }
+
+    function renderBookings() {
+        let date = document.getElementById('bookDate').value;
+        let cls = document.getElementById('bookClass').value;
+        let bMsg = document.getElementById('bookingMsg');
+        bMsg.style.display = 'none';
+
+        if (!date || !cls) {
+            document.getElementById('slotsContainer').innerHTML = "<div style='text-align:center; color:#64748b;'>Please select both a date and a class to view/book slots.</div>";
+            return;
+        }
+
+        let slots = ["9:30 AM to 11:00 AM", "11:15 AM to 12:45 PM", "2:00 PM to 3:30 PM"];
+        let html = '';
+
+        let availableSubs = [];
+        if (loggedInUser && loggedInUser !== 'Admin') {
+            availableSubs = getTeacherSubjectsForClass(loggedInUser, cls);
+        }
+
+        slots.forEach((time, index) => {
+            let b = specialBookings[date] && specialBookings[date][cls] && specialBookings[date][cls][index];
+            html += `<div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 15px; margin-bottom: 10px; background: ${b ? '#fef2f2' : '#f0fdf4'};">`;
+            html += `<strong style="display:block; margin-bottom: 8px; color: #334155; font-size:16px;">${time}</strong>`;
+
+            if (b) {
+                html += `<div style="color: #b91c1c; font-weight: bold; font-size:15px;">${b.subject} - ${b.teacher}</div>`;
+                if (b.teacher === loggedInUser) {
+                    html += `<button class="nav-btn" style="padding: 8px; font-size: 13px; margin-top: 10px; border-color: #ef4444; color: #ef4444; min-width: 75px;" onclick="cancelBooking('${date}', '${cls}', ${index}, event)">Cancel</button>`;
+                }
+            } else {
+                html += `<div style="color: #15803d; font-weight: bold; font-size:15px;">Available</div>`;
+
+                if (loggedInUser && loggedInUser !== 'Admin') {
+                    if (availableSubs.length > 0) {
+                        html += `<div style="margin-top: 10px;">
+                            <div class="custom-select-container" style="width: 58%; display: inline-block; margin-bottom: 0; vertical-align: top;">
+                                <div class="custom-select-display" id="display_bookSub_${index}" onclick="toggleCustomSelect('bookSub_${index}')" style="padding: 10px; font-size:14px;">Select Subject</div>
+                                <div class="custom-select-options" id="options_bookSub_${index}">`;
+
+                        availableSubs.forEach(s => {
+                            let safeS = s.replace(/'/g, "\\'");
+                            html += `<div class="custom-select-option" onclick="selectCustomOption('bookSub_${index}', '${safeS}', '${safeS}', '')">${s}</div>`;
+                        });
+
+                        html += `</div><input type="hidden" id="bookSub_${index}"></div>
+                            <button class="nav-btn" style="padding: 10px; font-size: 14px; width: 38%; display: inline-block; border-color: #10b981; color: #10b981; margin-left: 2%; vertical-align: top;" onclick="bookSlot('${date}', '${cls}', ${index}, event)">Book Slot</button>
+                            <div id="slotMsg_${index}" style="color: #ef4444; font-size: 13px; margin-top: 5px; font-weight:bold; display:none; width: 100%;"></div>
+                        </div>`;
+                    } else {
+                        html += `<div style="font-size: 13px; color: #64748b; margin-top: 5px;">You do not handle subjects for this class.</div>`;
+                    }
+                }
+            }
+            html += `</div>`;
+        });
+        document.getElementById('slotsContainer').innerHTML = html;
+    }
+
+    function bookSlot(date, cls, index, event) {
+        let subSelect = document.getElementById(`bookSub_${index}`);
+        let sub = subSelect ? subSelect.value : "";
+        let msgDiv = document.getElementById(`slotMsg_${index}`);
+        msgDiv.style.display = 'none';
+
+        if (!sub) {
+            msgDiv.style.color = '#ef4444';
+            msgDiv.textContent = "Please select a subject before booking.";
+            msgDiv.style.display = 'block';
+            return;
+        }
+
+        if (sub === 'IT') {
+            let itCount = 0;
+            if (specialBookings[date]) {
+                for (let c in specialBookings[date]) {
+                    if (specialBookings[date][c][index] && specialBookings[date][c][index].subject === 'IT') {
+                        itCount++;
+                    }
+                }
+            }
+            if (itCount >= 2) {
+                msgDiv.style.color = '#ef4444';
+                msgDiv.textContent = "No IT slot available for this time.";
+                msgDiv.style.display = 'block';
+                return;
+            }
+        }
+
+        let btn = event.target;
+        btn.textContent = "Booking...";
+        btn.disabled = true;
+
+        fetch(scriptURL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: "saveBooking", date: date, cls: cls, slotIndex: index, teacher: loggedInUser, subject: sub })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                msgDiv.style.color = '#10b981';
+                msgDiv.textContent = "Successfully booked slot!";
+                msgDiv.style.display = 'block';
+                fetchBookings();
+            } else {
+                msgDiv.style.color = '#ef4444';
+                msgDiv.textContent = data.message || "Could not book slot.";
+                msgDiv.style.display = 'block';
+                btn.textContent = "Book Slot";
+                btn.disabled = false;
+                fetchBookings();
+            }
+        })
+        .catch(err => {
+            msgDiv.style.color = '#ef4444';
+            msgDiv.textContent = "Failed to save booking. Network error.";
+            msgDiv.style.display = 'block';
+            btn.textContent = "Book Slot";
+            btn.disabled = false;
+        });
+    }
+
+    function cancelBooking(date, cls, index, event) {
+        let btn = event.target;
+        if (!btn.classList.contains('confirm-mode')) {
+            btn.dataset.ogText = btn.textContent;
+            btn.textContent = "Sure?";
+            btn.style.backgroundColor = "#fee2e2";
+            btn.classList.add('confirm-mode');
+            setTimeout(() => {
+                if (btn.classList.contains('confirm-mode')) {
+                    btn.textContent = btn.dataset.ogText;
+                    btn.style.backgroundColor = "transparent";
+                    btn.classList.remove('confirm-mode');
+                }
+            }, 3000);
+            return;
+        }
+
+        btn.textContent = "Canceling...";
+        btn.disabled = true;
+
+        fetch(scriptURL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: "cancelBooking", date: date, cls: cls, slotIndex: index })
+        })
+        .then(res => res.json())
+        .then(data => { fetchBookings(); })
+        .catch(err => {
+            let p = btn.parentElement;
+            let errDiv = p.querySelector('.cancel-err');
+            if (!errDiv) {
+                errDiv = document.createElement('div');
+                errDiv.className = 'cancel-err';
+                errDiv.style.color = '#ef4444';
+                errDiv.style.fontSize = '13px';
+                errDiv.style.marginTop = '5px';
+                p.appendChild(errDiv);
+            }
+            errDiv.textContent = "Failed to cancel. Network error.";
+            btn.textContent = btn.dataset.ogText;
+            btn.disabled = false;
+            btn.classList.remove('confirm-mode');
+        });
+    }
+
+    // --- TIMETABLE GENERATION SYSTEM ---
+    function goToTimetableMenu(fromPage) {
+        ttReturnPage = fromPage || 'pageHome';
+        showPage('pageTimetableMenu');
+
+        document.getElementById('ttClassMsg').style.display = 'none';
+        document.getElementById('ttDivMsg').style.display = 'none';
+
+        if (window.bookingSelectedDate) {
+            window.ttSelectedDate = window.bookingSelectedDate;
+            let parts = window.ttSelectedDate.split('-');
+            ttCalYear = parseInt(parts[0], 10);
+            ttCalMonth = parseInt(parts[1], 10) - 1;
+            document.getElementById('ttDateDisplay').textContent = "Selected Date: " + window.ttSelectedDate;
+            document.getElementById('ttDateDisplay').classList.add('active');
+        } else {
+            window.ttSelectedDate = null;
+            document.getElementById('ttDateDisplay').textContent = "Select Date";
+            document.getElementById('ttDateDisplay').classList.remove('active');
+            ttCalMonth = new Date().getMonth();
+            ttCalYear = new Date().getFullYear();
+        }
+
+        renderCustomCalendar('ttCalendar', ttCalYear, ttCalMonth, window.ttSelectedDate, 'selectTTDate', 'tt');
+
+        let ttClassOptions = [
+            {value: "10", text: "Class 10 (All Divisions)"},
+            {value: "9", text: "Class 9 (All Divisions)"},
+            {value: "8", text: "Class 8 (All Divisions)"}
+        ];
+        updateCustomSelectOptions('ttClassSelect', ttClassOptions, 'Select Class', '');
+
+        let ttDivOptions = [];
+        ['10', '9', '8'].forEach(std => {
+            ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].forEach(div => {
+                ttDivOptions.push({value: std + div, text: 'Class ' + std + div});
+            });
+        });
+        updateCustomSelectOptions('ttDivSelect', ttDivOptions, 'Select Division', '');
+    }
+
+    function goBackFromTimetableMenu() {
+        showPage(ttReturnPage);
+    }
+
+    function fetchAndGenerateTimetable(type) {
+        let msgId = type === 'classwise' ? 'ttClassMsg' : 'ttDivMsg';
+        let msg = document.getElementById(msgId);
+        msg.style.display = 'none';
+
+        let date = window.ttSelectedDate;
+        if (!date) {
+            msg.textContent = "Please select a date on the calendar.";
+            msg.style.display = 'block';
+            return;
+        }
+
+        let targetValue = type === 'classwise' ? document.getElementById('ttClassSelect').value : document.getElementById('ttDivSelect').value;
+        if (!targetValue) {
+            msg.textContent = "Please select a Class or Division from the dropdown.";
+            msg.style.display = 'block';
+            return;
+        }
+
+        window.currentTimetableTarget = targetValue;
+        window.currentTimetableDate = date;
+
+        let btnId = type === 'classwise' ? 'btnGenClass' : 'btnGenDiv';
+        let btn = document.getElementById(btnId);
+        let ogText = btn.textContent;
+        btn.textContent = "Loading... ⏳";
+        btn.disabled = true;
+
+        fetch(scriptURL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: "getBookings" })
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.textContent = ogText;
+            btn.disabled = false;
+            if (data.status === "success") {
+                specialBookings = data.data || {};
+                buildTimetableView(type, targetValue, date);
+            } else {
+                msg.textContent = "Failed to fetch data.";
+                msg.style.display = 'block';
+            }
+        })
+        .catch(err => {
+            btn.textContent = ogText;
+            btn.disabled = false;
+            msg.textContent = "Network error.";
+            msg.style.display = 'block';
+        });
+    }
+
+    function buildTimetableView(type, targetValue, date) {
+        showPage('pageTimetableView');
+
+        let html = `<div style="padding: 20px; background: white; color: black; font-family: sans-serif; box-sizing:border-box;">`;
+
+        if (type === 'classwise') {
+            html += `<h2 style="text-align: center; margin-bottom: 20px;">SANSKRIT HS VATTOLI - Class ${targetValue} Special Timetable<br><span style="font-size:16px;">${date}</span></h2>
+            <table style="width: 100%; border-collapse: collapse; border: 2px solid #000; font-size: 14px;">
+            <thead>
+                <tr>
+                    <th style="border: 1px solid #000; padding: 10px;">Division</th>
+                    <th style="border: 1px solid #000; padding: 10px;">9:30 AM - 11:00 AM</th>
+                    <th style="border: 1px solid #000; padding: 10px;">11:15 AM - 12:45 PM</th>
+                    <th style="border: 1px solid #000; padding: 10px;">2:00 PM - 3:30 PM</th>
+                </tr>
+            </thead><tbody>`;
+
+            ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].forEach(div => {
+                let cls = targetValue + div;
+                let b0 = specialBookings[date] && specialBookings[date][cls] && specialBookings[date][cls][0] ? `${specialBookings[date][cls][0].subject}<br>(${specialBookings[date][cls][0].teacher})` : "";
+                let b1 = specialBookings[date] && specialBookings[date][cls] && specialBookings[date][cls][1] ? `${specialBookings[date][cls][1].subject}<br>(${specialBookings[date][cls][1].teacher})` : "";
+                let b2 = specialBookings[date] && specialBookings[date][cls] && specialBookings[date][cls][2] ? `${specialBookings[date][cls][2].subject}<br>(${specialBookings[date][cls][2].teacher})` : "";
+
+                html += `<tr>
+                    <td style="border: 1px solid #000; padding: 10px; font-weight: bold; text-align: center;">${cls}</td>
+                    <td style="border: 1px solid #000; padding: 10px; text-align: center;">${b0}</td>
+                    <td style="border: 1px solid #000; padding: 10px; text-align: center;">${b1}</td>
+                    <td style="border: 1px solid #000; padding: 10px; text-align: center;">${b2}</td>
+                </tr>`;
+            });
+            html += `</tbody></table></div>`;
+        } else {
+            html += `<h2 style="text-align: center; margin-bottom: 20px;">SANSKRIT HS VATTOLI - Class ${targetValue} Special Timetable<br><span style="font-size:16px;">${date}</span></h2>
+            <table style="width: 100%; border-collapse: collapse; border: 2px solid #000; font-size: 16px;">
+            <thead>
+                <tr>
+                    <th style="border: 1px solid #000; padding: 12px; width:40%;">Time</th>
+                    <th style="border: 1px solid #000; padding: 12px;">Subject & Teacher</th>
+                </tr>
+            </thead><tbody>`;
+
+            let cls = targetValue;
+            let slots = ["9:30 AM - 11:00 AM", "11:15 AM - 12:45 PM", "2:00 PM - 3:30 PM"];
+            slots.forEach((time, idx) => {
+                let b = specialBookings[date] && specialBookings[date][cls] && specialBookings[date][cls][idx];
+                let text = b ? `<strong>${b.subject}</strong><br>${b.teacher}` : "";
+                html += `<tr>
+                    <td style="border: 1px solid #000; padding: 12px; text-align: center; font-weight: bold;">${time}</td>
+                    <td style="border: 1px solid #000; padding: 12px; text-align: center;">${text}</td>
+                </tr>`;
+            });
+            html += `</tbody></table></div>`;
+        }
+
+        document.getElementById('ttViewContainer').innerHTML = html;
+        document.getElementById('ttViewMessage').style.display = 'none';
+    }
+
+    function downloadTimetablePDF() {
+        let btn = document.getElementById('downloadTtBtn');
+        let msg = document.getElementById('ttViewMessage');
+        msg.style.display = 'none';
+
+        let ogText = btn.textContent;
+        btn.textContent = "Generating PDF... ⏳";
+        btn.disabled = true;
+
+        let target = window.currentTimetableTarget || 'Class';
+        let dateStr = window.currentTimetableDate || '';
+
+        let element = document.getElementById('ttViewContainer');
+        let opt = {
+            margin:       10,
+            filename:     `Timetable_${target}_${dateStr}.pdf`,
+            image:        { type: 'jpeg', quality: 0.98 },
+            html2canvas:  { scale: 2, useCORS: true },
+            jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+
+        html2pdf().set(opt).from(element).save().then(() => {
+            btn.textContent = ogText;
+            btn.disabled = false;
+        }).catch(e => {
+            btn.textContent = ogText;
+            btn.disabled = false;
+            msg.textContent = "Error downloading PDF.";
+            msg.style.display = 'block';
+        });
+    }
+  </script>
+</body>
+</html>
