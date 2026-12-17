@@ -428,6 +428,32 @@
       updateCustomSelectOptions('teacherSelect', teacherOptions, 'Select Your Name', '');
       updateCustomSelectOptions('adminTeacherSelect', adminOptions, 'Select Teacher', '');
 
+// ======================== SHS ONE AUTO-LOGIN BRIDGE ========================
+      const shsParams = new URLSearchParams(window.location.search);
+      const shsRole = (shsParams.get('role') || '').trim().toLowerCase();
+      const shsName = (shsParams.get('name') || '').trim();
+
+      if (shsRole === 'convener') {
+          // Convener: land directly on Admin Console
+          loggedInUser = "Admin";
+          showPage('pageAdminDash');
+          const exitAdminBtn = document.querySelector('#pageAdminDash .back-btn');
+          if (exitAdminBtn) exitAdminBtn.style.display = "none";
+          return;
+      }
+
+      if (shsRole === 'teacher' && shsName) {
+          // Match teacher name against teacherMapping & languageTeachers (ignores case, dots, spaces)
+          const norm = s => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+          const matchedTeacher = sortedTeachers.find(t => norm(t) === norm(shsName)) || shsName;
+
+          loggedInUser = matchedTeacher;
+          showBookingPage('pageHome');
+          document.getElementById('logoutBtnBooking').style.display = "none"; // SHS One handles Exit
+          return;
+      }
+
+      // Fallback when opened directly outside SHS One
       const savedTeacher = localStorage.getItem('loggedTeacher_booking');
       if (savedTeacher) {
           loggedInUser = savedTeacher;
